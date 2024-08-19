@@ -2,19 +2,23 @@ import React, { useState } from "react";
 import {
   View,
   TextInput,
-  Button,
   Text,
   StyleSheet,
   Image,
   TouchableOpacity,
+  TouchableWithoutFeedback,
   Modal,
 } from "react-native";
 import { Calendar } from "react-native-ethiopian-calendar";
+import { Picker } from "@react-native-picker/picker";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import * as ImagePicker from "expo-image-picker";
 
 const OrderForm = () => {
   const [customerName, setCustomerName] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
+  const [type, setType] = useState("Sale");
+  const [selectedCategory, setSelectedCategory] = useState("");
   const [paidMoney, setPaidMoney] = useState("");
   const [remainingMoney, setRemainingMoney] = useState("");
   const [selectedDate, setSelectedDate] = useState("");
@@ -23,20 +27,32 @@ const OrderForm = () => {
   const [locale, setLocale] = useState("AMH");
   const [isCalendarVisible, setIsCalendarVisible] = useState(false);
 
-  // Open image picker for taking or selecting image
+  const categories = [
+    "Clothing",
+    "Electronics",
+    "Books",
+    "Furniture",
+    "Toys",
+    "Clothing",
+    "Electronics",
+    "Books",
+    "Furniture",
+    "Toys",
+  ];
+
   const pickImage = async () => {
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      allowsEditing: true,
       aspect: [4, 3],
       quality: 1,
     });
 
-    if (!result.cancelled) {
-      setImage(result.uri);
+    if (!result.canceled) {
+      setImage(result.assets[0].uri);
     }
   };
 
-  // Open camera to take an image
   const takePhoto = async () => {
     const result = await ImagePicker.launchCameraAsync({
       allowsEditing: true,
@@ -44,30 +60,30 @@ const OrderForm = () => {
       quality: 1,
     });
 
-    if (!result.cancelled) {
-      setImage(result.uri);
+    if (!result.canceled) {
+      setImage(result.assets[0].uri);
     }
   };
 
-  // Submit handler
+  const handleDatePress = (date) => {
+    const ethiopianDate = date.ethiopian;
+    const formattedDate = `${ethiopianDate.date}/${ethiopianDate.month}/${ethiopianDate.year}`;
+    setSelectedDate(formattedDate);
+    setIsCalendarVisible(false);
+  };
+
   const handleSubmit = () => {
     const orderData = {
       customerName,
       phoneNumber,
+      type,
+      category: selectedCategory,
       paidMoney,
       remainingMoney,
-      deliveryDate: selectedDate.toLocaleDateString(),
+      deliveryDate: selectedDate,
       image,
     };
-
-    // Here you can send orderData to your backend or state management
     console.log("Order Submitted:", orderData);
-  };
-
-  // Handle Calendar date selection
-  const handleDatePress = (date) => {
-    setSelectedDate(date);
-    setIsCalendarVisible(false); // Hide calendar after selecting the date
   };
 
   return (
@@ -89,6 +105,49 @@ const OrderForm = () => {
         onChangeText={setPhoneNumber}
       />
 
+      <Text style={styles.label}>Categories</Text>
+      <View style={styles.pickerContainer}>
+        <Picker
+          selectedValue={selectedCategory}
+          onValueChange={(itemValue, itemIndex) =>
+            setSelectedCategory(itemValue)
+          }
+          style={styles.picker}
+        >
+          <Picker.Item
+            label="Select a category"
+            value=""
+            style={styles.label}
+          />
+          {categories.map((category, index) => (
+            <Picker.Item key={index} label={category} value={category} />
+          ))}
+        </Picker>
+      </View>
+
+      <Text style={styles.label}>Type</Text>
+      <View style={styles.typeContainer}>
+        <TouchableOpacity
+          style={[
+            styles.typeButton,
+            type === "Sale" && styles.selectedTypeButton,
+          ]}
+          onPress={() => setType("Sale")}
+        >
+          <Text style={styles.typeButtonText}>Sale</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[
+            styles.typeButton,
+            type === "Rent" && styles.selectedTypeButton,
+          ]}
+          onPress={() => setType("Rent")}
+        >
+          <Text style={styles.typeButtonText}>Rent</Text>
+        </TouchableOpacity>
+      </View>
+      <View></View>
+
       <Text style={styles.label}>Paid Money</Text>
       <TextInput
         style={styles.input}
@@ -107,48 +166,61 @@ const OrderForm = () => {
         onChangeText={setRemainingMoney}
       />
 
-      <Text style={styles.label}>Delivery Date</Text>
-      <TouchableOpacity
-        style={styles.input}
-        onPress={() => setIsCalendarVisible(true)}
-      >
-        <Text style={styles.dateText}>
-          {selectedDate ? selectedDate.toLocaleDateString() : "Select a date"}
-        </Text>
-      </TouchableOpacity>
-
-      <Text style={styles.label}>Upload Image</Text>
-      <View style={styles.imageButtonContainer}>
-        <Button title="Pick Image" onPress={pickImage} />
-        <Button title="Take Photo" onPress={takePhoto} />
-      </View>
-
-      {image && <Image source={{ uri: image }} style={styles.image} />}
-
-      <Button title="Submit Order" onPress={handleSubmit} />
-
-      {/* Calendar Modal */}
       <Modal
         visible={isCalendarVisible}
         transparent={true}
         animationType="slide"
       >
-        <View style={styles.modalContainer}>
-          <View style={styles.calendarContainer}>
-            <Calendar
-              mode={mode}
-              onDatePress={handleDatePress}
-              onModeChange={(selectedMode) => setMode(selectedMode)}
-              onLanguageChange={(lang) => setLocale(lang)}
-              locale={locale}
-            />
-            <Button
-              title="Close Calendar"
-              onPress={() => setIsCalendarVisible(false)}
-            />
+        <TouchableWithoutFeedback onPress={() => setIsCalendarVisible(false)}>
+          <View style={styles.modalContainer}>
+            <TouchableWithoutFeedback>
+              <View style={styles.calendarContainer}>
+                <Calendar
+                  mode={mode}
+                  onDatePress={handleDatePress}
+                  onModeChange={(selectedMode) => setMode(selectedMode)}
+                  onLanguageChange={(lang) => setLocale(lang)}
+                  locale={locale}
+                  hideHeaderButtons={true}
+                />
+              </View>
+            </TouchableWithoutFeedback>
           </View>
-        </View>
+        </TouchableWithoutFeedback>
       </Modal>
+
+      <Text style={styles.label}>Delivery Date</Text>
+      <TouchableOpacity
+        style={styles.input}
+        onPress={() => setIsCalendarVisible(true)}
+      >
+        <Text style={styles.label}>
+          {selectedDate ? selectedDate : "Select a date"}
+        </Text>
+      </TouchableOpacity>
+
+      <Text style={styles.label}>Upload Image</Text>
+      <View style={styles.imageButtonContainer}>
+        <Ionicons name="image" color="#1A3B5D" size={35} onPress={pickImage} />
+        <Ionicons
+          name="camera-outline"
+          color="#1A3B5D"
+          size={35}
+          onPress={takePhoto}
+        />
+      </View>
+
+      {image && (
+        <Image
+          source={{ uri: image }}
+          style={styles.image}
+          resizeMode="contain"
+        />
+      )}
+
+      <TouchableOpacity style={styles.actionButton} onPress={handleSubmit}>
+        <Text style={styles.actionButtonText}>Create Order</Text>
+      </TouchableOpacity>
     </View>
   );
 };
@@ -158,41 +230,89 @@ const styles = StyleSheet.create({
     padding: 20,
   },
   label: {
-    fontSize: 16,
+    fontSize: 15,
     marginBottom: 5,
-    fontWeight: "bold",
+    color: "rgba(0, 0, 0, 0.7)",
+    fontWeight: "400",
+    fontFamily: "Montserrat",
   },
   input: {
     borderWidth: 1,
     borderColor: "#ccc",
-    padding: 10,
-    borderRadius: 5,
+    padding: 12,
+    borderRadius: 10,
+    backgroundColor: "#F9F9F9",
     marginBottom: 15,
+    fontFamily: "Montserrat_Light",
   },
-  dateText: {
-    color: "#333",
-  },
-  imageButtonContainer: {
+  typeContainer: {
+    marginBottom: 15,
+    alignItems: "center",
     flexDirection: "row",
-    justifyContent: "space-between",
+  },
+  typeButton: {
+    flex: 1,
+    alignItems: "center",
+    paddingVertical: 12,
+    borderWidth: 1,
+    borderColor: "#ccc",
+    borderRadius: 10,
+    marginRight: 5,
+  },
+  selectedTypeButton: {
+    backgroundColor: "#1A3B5D",
+  },
+  typeButtonText: {
+    fontSize: 16,
+    color: "#ccc",
+    fontFamily: "Montserrat_Light",
+  },
+  pickerContainer: {
+    borderWidth: 1,
+    borderColor: "#ccc",
+    borderRadius: 10,
+    backgroundColor: "#F9F9F9",
     marginBottom: 15,
   },
-  image: {
-    width: 200,
-    height: 200,
-    marginTop: 10,
-    alignSelf: "center",
+  picker: {
+    height: 50,
+    width: "100%",
+    fontFamily: "Montserrat_Light",
   },
   modalContainer: {
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    backgroundColor: "rgba(0, 0, 0, 0.5)",
+    backgroundColor: "rgba(0, 0, 0, 0.6)",
   },
   calendarContainer: {
-    backgroundColor: "#fff",
+    width: "80%",
+  },
+  closeButton: {
+    backgroundColor: "#1A3B5D",
+  },
+  imageButtonContainer: {
+    flexDirection: "row",
+    justifyContent: "start",
+    gap: 10,
+    marginBottom: 15,
+  },
+  image: {
+    width: 170,
+    height: 120,
+    marginBottom: 10,
+    alignSelf: "left",
+  },
+  actionButton: {
+    backgroundColor: "#1A3B5D",
+    paddingVertical: 15,
     borderRadius: 10,
-    width: "90%",
+    alignItems: "center",
+  },
+  actionButtonText: {
+    color: "white",
+    fontSize: 15,
+    fontFamily: "Poppins",
   },
 });
 
