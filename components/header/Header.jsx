@@ -28,17 +28,17 @@ const styles = StyleSheet.create({
   container: {
     flexDirection: "row",
     alignItems: "center",
+    gap: 15,
     paddingHorizontal: 15,
     paddingVertical: 20,
-    borderBottomWidth: 1,
-    borderBottomColor: "#ddd",
     marginTop: 35,
   },
   title: {
     flex: 1,
-    fontSize: 18,
-    fontWeight: "bold",
-    textAlign: "center",
+    fontSize: 20,
+    fontFamily: "Montserrat",
+    textAlign: "left",
+    color: "#FAFAFA",
   },
   titleWithArrow: {
     flex: 1,
@@ -49,11 +49,12 @@ const styles = StyleSheet.create({
   },
   icon: {
     marginLeft: 15,
-    fontSize: 20,
+    fontSize: 10,
   },
   arrowIcon: {
     marginLeft: 10,
     fontSize: 24,
+    color: "#FAFAFA",
   },
 });
 
